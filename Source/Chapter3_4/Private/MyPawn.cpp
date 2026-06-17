@@ -19,7 +19,7 @@ AMyPawn::AMyPawn()
 	SpringArmComp = CreateDefaultSubobject<USpringArmComponent>(TEXT("SpringArm"));
 	SpringArmComp->SetupAttachment(CapsuleComp);
 	SpringArmComp->TargetArmLength = 300.0f;
-	SpringArmComp->bUsePawnControlRotation = false;
+	SpringArmComp->bUsePawnControlRotation = true;
 
 	CameraComp = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	CameraComp->SetupAttachment(SpringArmComp, USpringArmComponent::SocketName);
@@ -32,7 +32,7 @@ void AMyPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
 
-    /*if (UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent))
+    if (UEnhancedInputComponent* EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent))
     {
         if (AMyPlayerController* PlayerController = Cast<AMyPlayerController>(GetController()))
         {
@@ -56,33 +56,33 @@ void AMyPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
                 );
             }
         }
-    }*/
-
-    TObjectPtr<UEnhancedInputComponent> EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent);
-    if (EnhancedInput == nullptr) return;
-
-    TObjectPtr<AMyPlayerController> PlayerController = Cast<AMyPlayerController>(GetController());
-    if (PlayerController == nullptr) return;
-
-    if (PlayerController->MoveAction)
-    {
-        EnhancedInput->BindAction(
-            PlayerController->MoveAction,
-            ETriggerEvent::Triggered,
-            this,
-            &AMyPawn::Move
-        );
     }
 
-    if (PlayerController->LookAction)
-    {
-        EnhancedInput->BindAction(
-            PlayerController->LookAction,
-            ETriggerEvent::Triggered,
-            this,
-            &AMyPawn::Look
-        );
-    }
+    //TObjectPtr<UEnhancedInputComponent> EnhancedInput = Cast<UEnhancedInputComponent>(PlayerInputComponent);
+    //if (EnhancedInput == nullptr) return;
+
+    //TObjectPtr<AMyPlayerController> PlayerController = Cast<AMyPlayerController>(GetController());
+    //if (PlayerController == nullptr) return;
+
+    //if (PlayerController->MoveAction)
+    //{
+    //    EnhancedInput->BindAction(
+    //        PlayerController->MoveAction,
+    //        ETriggerEvent::Triggered,
+    //        this,
+    //        &AMyPawn::Move
+    //    );
+    //}
+
+    //if (PlayerController->LookAction)
+    //{
+    //    EnhancedInput->BindAction(
+    //        PlayerController->LookAction,
+    //        ETriggerEvent::Triggered,
+    //        this,
+    //        &AMyPawn::Look
+    //    );
+    //}
 }
 
 void AMyPawn::Move(const FInputActionValue& value)
@@ -92,9 +92,16 @@ void AMyPawn::Move(const FInputActionValue& value)
 
     // InputVector.X : W/S 입력 (전/후) -> Pawn 로컬 X축(Forward)
     // InputVector.Y : A/D 입력 (좌/우) -> Pawn 로컬 Y축(Right)
-    const FVector LocalOffset = FVector(InputVector.X, InputVector.Y, 0.0f) * MoveSpeed * DeltaTime;
 
-    AddActorLocalOffset(LocalOffset, true);
+    // const FVector LocalOffset = FVector(InputVector.X, InputVector.Y, 0.0f) * MoveSpeed * DeltaTime;
+    // AddActorLocalOffset(LocalOffset, true);
+
+    FVector ForwardDirection = FVector::ForwardVector * InputVector.X * DeltaTime * MoveSpeed;
+    FVector RightDirection = FVector::RightVector * InputVector.Y * DeltaTime * MoveSpeed;
+
+    FVector FinalMove = ForwardDirection + RightDirection;
+
+    AddActorLocalOffset(FinalMove);
 }
 
 void AMyPawn::Look(const FInputActionValue& value)
@@ -108,5 +115,7 @@ void AMyPawn::Look(const FInputActionValue& value)
     const float PitchDelta = LookInput.Y * LookSpeed * DeltaTime;
 
     // FRotator(Pitch, Yaw, Roll) 순서
-    AddActorLocalRotation(FRotator(PitchDelta, YawDelta, 0.0f));
+    AddActorLocalRotation(FRotator(0.0f, YawDelta, 0.0f));
+
+    SpringArmComp->AddLocalRotation(FRotator(PitchDelta, 0.0f, 0.0f));
 }
